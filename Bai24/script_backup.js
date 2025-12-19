@@ -1,0 +1,139 @@
+// Lấy các phần tử DOM cần thiết
+const display = document.getElementById("display");
+const keys = document.querySelector(".calculator-keys");
+// Đối tượng lưu trữ trạng thái của máy tính
+const calculator = {
+  displayValue: "0",
+  firstOperand: null,
+  waitingForSecondOperand: false,
+  operator: null,
+};
+// Hàm cập nhật màn hình hiển thị
+function updateDisplay() {
+  display.textContent = calculator.displayValue;
+}
+// Hàm xử lý nhập số
+function inputDigit(digit) {
+  const displayValue = calculator.displayValue;
+  const waitingForSecondOperand = calculator.waitingForSecondOperand;
+
+  if (waitingForSecondOperand === true) {
+    calculator.displayValue = digit;
+    calculator.waitingForSecondOperand = false;
+  } else {
+    // Nếu displayValue là '0', thay thế bằng digit mới, ngược lại nối thêm
+    calculator.displayValue =
+      displayValue === "0" ? digit : displayValue + digit;
+  }
+  updateDisplay();
+}
+// Hàm xử lý dấu thập phân
+function inputDecimal(dot) {
+  // Không cho phép nhập dấu thập phân nếu đang chờ toán hạng thứ hai
+  if (calculator.waitingForSecondOperand === true) {
+    calculator.displayValue = "0.";
+    calculator.waitingForSecondOperand = false;
+    updateDisplay();
+    return;
+  }
+  // Chỉ cho phép thêm dấu thập phân nếu chưa có
+  if (!calculator.displayValue.includes(dot)) {
+    calculator.displayValue += dot;
+  }
+  updateDisplay();
+}
+// Hàm xử lý toán tử
+function handleOperator(nextOperator) {
+  //   const { firstOperand, displayValue, operator } = calculator;
+  // Chuyển giá trị hiển thị thành số thực
+  //   const inputValue = parseFloat(displayValue);
+
+  const firstOperand = calculator.firstOperand; // toán hạng đầu tiên
+  const inputValue = parseFloat(calculator.displayValue); // giá trị đang hiển thị trên máy tính
+  const operator = calculator.operator; // toán tử người dùng chọn: cộng, trừ, nhân, chia, chia dư, lũy thừa
+
+  if (firstOperand === null) {
+    calculator.firstOperand = inputValue;
+  } else if (operator) {
+  }
+
+  /*
+  if (firstOperand === null) {
+    // Đây là toán hạng đầu tiên
+    calculator.firstOperand = inputValue;
+  } else if (operator) {
+    // Có toán tử và đã có toán hạng thứ nhất -> Thực hiện tính toán
+    // const result = performCalculation[operator](firstOperand, inputValue);
+    // Cập nhật kết quả, làm tròn nếu cần (để tránh lỗi số học dấu phẩy động)
+    calculator.displayValue = String(result);
+    calculator.firstOperand = result;
+  }
+  // Cập nhật trạng thái cho phép toán tiếp theo
+  calculator.waitingForSecondOperand = true;
+  calculator.operator = nextOperator;
+  updateDisplay();
+  */
+}
+// Đối tượng chứa logic tính toán cho từng toán tử
+const performCalculation = {
+  divide: (firstOperand, secondOperand) => firstOperand / secondOperand,
+  multiply: (firstOperand, secondOperand) => firstOperand * secondOperand,
+  add: (firstOperand, secondOperand) => firstOperand + secondOperand,
+  subtract: (firstOperand, secondOperand) => firstOperand - secondOperand,
+  // Lũy thừa (Exponentiation): sử dụng toán tử **
+  exponentiation: (firstOperand, secondOperand) =>
+    firstOperand ** secondOperand,
+  // Phép chia dư (Modulo)
+  modulo: (firstOperand, secondOperand) => firstOperand % secondOperand,
+};
+// Hàm thiết lập lại máy tính
+function resetCalculator() {
+  calculator.displayValue = "0";
+  calculator.firstOperand = null;
+  calculator.waitingForSecondOperand = false;
+  calculator.operator = null;
+  updateDisplay();
+}
+// Lắng nghe sự kiện click trên các nút
+keys.addEventListener("click", (event) => {
+  console.log("event", event);
+  const target = event.target;
+
+  console.log("target", target);
+
+  const action = target.dataset.action;
+  const value = target.dataset.value;
+  // Đảm bảo chỉ xử lý các nút (button)
+  if (!target.matches("button")) {
+    return;
+  }
+  // Xử lý nút số
+  if (value !== undefined) {
+    inputDigit(value);
+    return;
+  }
+  // Xử lý các hành động
+  if (action === "decimal") {
+    inputDecimal(".");
+    return;
+  }
+  if (action === "clear") {
+    resetCalculator();
+    return;
+  }
+  // Nếu là phép toán hoặc dấu bằng
+  if (action) {
+    if (action === "calculate") {
+      // Xử lý phép tính cuối cùng
+      handleOperator(calculator.operator);
+      calculator.waitingForSecondOperand = true;
+      calculator.operator = null; // Kết thúc phép toán
+    } else {
+      // Xử lý toán tử tiếp theo
+      handleOperator(action);
+    }
+    return;
+  }
+});
+// Khởi tạo hiển thị
+updateDisplay();
